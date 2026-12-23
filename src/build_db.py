@@ -203,9 +203,15 @@ def build(seed=42):
     return db
 
 
+def save(path, seed=42):
+    """Build a store and copy it into a file."""
+    with closing(build(seed)) as db, closing(sqlite3.connect(path)) as file:
+        db.backup(file)
+
+
 if __name__ == "__main__":
-    with closing(build()) as db, closing(sqlite3.connect(DB_PATH)) as file:
-        db.backup(file)                             # copy the finished store into store.db
+    save(DB_PATH)
+    with closing(sqlite3.connect(DB_PATH)) as db:
         for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
             print(f"{table:12} {db.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]:>6}")
     print("Saved to", DB_PATH.name)

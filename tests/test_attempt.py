@@ -1,6 +1,6 @@
 import pytest
 
-from attempt import read_reply
+from attempt import Attempt, read_reply
 
 
 @pytest.mark.parametrize("reply, sql", [
@@ -11,7 +11,7 @@ from attempt import read_reply
     ("<think>Should I DECLINE? ```sql SELECT 2```</think>\n```sql\nSELECT 1\n```", "SELECT 1"),
 ])
 def test_finds_the_sql(reply, sql):
-    assert read_reply(reply) == (sql, None)
+    assert read_reply(reply) == Attempt(sql=sql)
 
 
 @pytest.mark.parametrize("reply, reason", [
@@ -21,8 +21,13 @@ def test_finds_the_sql(reply, sql):
     ("DECLINE", "no reason given"),
 ])
 def test_finds_a_refusal(reply, reason):
-    assert read_reply(reply) == (None, reason)
+    assert read_reply(reply) == Attempt(declined=reason)
 
 
-def test_a_reply_with_neither_is_not_guessed_at():
-    assert read_reply("I think the answer is about 500.") == (None, None)
+@pytest.mark.parametrize("reply", ["ASK: Which Neha Patel?", "**ASK:** Which Neha Patel?", "Hmm.\nASK: Which Neha Patel?"])
+def test_finds_a_question_for_the_user(reply):
+    assert read_reply(reply) == Attempt(asked="Which Neha Patel?")
+
+
+def test_a_reply_with_none_of_these_is_not_guessed_at():
+    assert read_reply("I think the answer is about 500.") == Attempt()

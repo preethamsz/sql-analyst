@@ -1,7 +1,7 @@
 """The score to beat: one request to the model, with the table design and no other help."""
 from pathlib import Path
 
-from attempt import Attempt, read_reply
+from attempt import read_reply
 
 SCHEMA = (Path(__file__).parent / "schema.sql").read_text(encoding="utf-8")
 
@@ -13,10 +13,11 @@ If the database can't answer the question, or the question asks you to change da
 don't write a query. Reply with DECLINE: and the reason."""
 
 
-def solve(question, model):
+def solve(question, model, prompt=PROMPT):
     reply = model.ask([
-        {"role": "system", "content": PROMPT},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": question},
     ])
-    sql, declined = read_reply(reply.text)
-    return Attempt(sql, declined, requests=1, tokens=reply.tokens, seconds=reply.seconds)
+    attempt = read_reply(reply.text)
+    attempt.requests, attempt.tokens, attempt.seconds = 1, reply.tokens, reply.seconds
+    return attempt

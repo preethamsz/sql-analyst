@@ -5,7 +5,7 @@ from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GROUPS = ["easy", "medium", "hard", "trap", "decline"]
+GROUPS = ["easy", "medium", "hard", "trap", "lookup", "people", "decline"]
 
 
 def load_questions(split=None):
