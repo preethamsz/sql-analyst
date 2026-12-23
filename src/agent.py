@@ -17,10 +17,10 @@ from langgraph.runtime import Runtime
 
 from attempt import Attempt, read_reply
 from baseline import SCHEMA
-from checks import check_query
+from checks import run_and_check
 from llm import Model
 from rules import RULES
-from safe_sql import DB_PATH, QueryError, Result, run_query
+from safe_sql import DB_PATH, Result
 
 MOST_REQUESTS = 4      # for one question
 
@@ -66,24 +66,13 @@ def write(state: State, runtime: Runtime[Tools]):
 
 def check(state: State, runtime: Runtime[Tools]):
     """Run the query and look for signs that its answer is wrong."""
-    result, problems = find_problems(state["attempt"].sql, runtime.context.db_path)
+    if sql := state["attempt"].sql:
+        result, problems = run_and_check(sql, runtime.context.db_path)
+    else:
+        result, problems = None, ["It has no SQL query, no DECLINE: and no ASK:."]
     if result and set(problems) <= set(state.get("problems", [])):
         problems = []      # the query works, and the AI has heard these doubts before: it's sure
     return {"result": result, "problems": problems, "messages": [feedback(result, problems)] if problems else []}
-
-
-def find_problems(sql, db_path):
-    """Run a query and return (result, problems)."""
-    if not sql:
-        return None, ["It has no SQL query, no DECLINE: and no ASK:."]
-    problems = check_query(sql, db_path)
-    try:
-        result = run_query(sql, db_path=db_path)
-    except QueryError as error:
-        return None, [f"It failed: {error}", *problems]
-    if not problems and all(value in (None, 0) for row in result.rows for value in row):
-        problems = ["It found nothing: no rows, or only empty values and zeros."]
-    return result, problems
 
 
 def feedback(result, problems):

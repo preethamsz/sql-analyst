@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.3",
+  "name": "sql-analyst",
+  "display_name": "SQL Analyst",
+  "version": "1.0.0",
+  "description": "Ask an online store's data questions in plain English. Queries can only read, and each one is checked against the real data.",
+  "author": {
+    "name": "K Sriram Preetham",
+    "url": "https://github.com/preethamsz"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "python",
+    "entry_point": "src/mcp_server.py",
+    "mcp_config": {
+      "command": "${user_config.project}/.venv/bin/python",
+      "args": ["${user_config.project}/src/mcp_server.py"],
+      "platform_overrides": {
+        "win32": {
+          "command": "${user_config.project}\\.venv\\Scripts\\python.exe",
+          "args": ["${user_config.project}\\src\\mcp_server.py"]
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "describe_store",
+      "description": "Get the tables and the company's own definitions"
+    },
+    {
+      "name": "run_sql",
+      "description": "Run a read-only query and check it against the real data"
+    }
+  ],
+  "user_config": {
+    "project": {
+      "type": "directory",
+      "title": "Project folder",
+      "description": "The sql-analyst folder on your computer, for example C:\\sql-analyst",
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32", "darwin"]
+  }
+}

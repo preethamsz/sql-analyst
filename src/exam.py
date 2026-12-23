@@ -162,7 +162,7 @@ def main():
     else:
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / f"{options.analyst}_{options.model}_{split}.json").write_text(
-            json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
+            json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
         scoreboard(split)
     if model.allowance:
         print(f"\n{model.allowance}")

@@ -69,7 +69,7 @@ class Model:
     def save(self):
         self.file.parent.mkdir(parents=True, exist_ok=True)
         unfinished = self.file.with_suffix(".tmp")      # stopping halfway can't damage the real file
-        unfinished.write_text(json.dumps(self.saved, indent=1, ensure_ascii=False), encoding="utf-8")
+        unfinished.write_text(json.dumps(self.saved, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
         unfinished.replace(self.file)
 
     def request(self, messages):

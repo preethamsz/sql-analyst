@@ -22,6 +22,21 @@ MOST_VALUES = 50       # a column with more different values than this isn't a l
 LONGEST_VALUE = 30     # and neither is one with longer values than this
 
 
+def run_and_check(sql, db_path, max_rows=1000):
+    """Run a query and look for signs that its answer is wrong. Returns (result, problems).
+
+    The result is None if the query failed.
+    """
+    problems = check_query(sql, db_path)
+    try:
+        result = run_query(sql, max_rows=max_rows, db_path=db_path)
+    except QueryError as error:
+        return None, [f"It failed: {error}", *problems]
+    if not problems and all(value in (None, 0) for row in result.rows for value in row):
+        problems = ["It found nothing: no rows, or only empty values and zeros."]
+    return result, problems
+
+
 def check_query(sql, db_path):
     """Return a list of problems, worded so that the AI can act on them."""
     problems = []

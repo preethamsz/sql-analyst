@@ -1,5 +1,6 @@
 groq
 langgraph
+mcp>=2
 sqlglot
 python-dotenv
 pytest
