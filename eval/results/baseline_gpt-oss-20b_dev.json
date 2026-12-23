@@ -212,7 +212,7 @@
   "group": "trap",
   "question": "How much revenue came from orders where a payment failed at least once?",
   "correct": false,
-  "note": "query failed: Stopped: the query took longer than 5 seconds. A join may be multiplying rows, so total each table in its own subquery before joining them.",
+  "note": "counts cancelled orders",
   "sql": "SELECT SUM(oi.unit_price * oi.quantity) AS revenue\nFROM orders o\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE EXISTS (\n    SELECT 1\n    FROM payments p\n    WHERE p.order_id = o.order_id\n      AND p.status = 'failed'\n);",
   "declined": null,
   "asked": null,

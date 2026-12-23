@@ -4,7 +4,9 @@
 
 Ask a database a question in plain English. An AI writes the SQL, and a checker compares every query with the real data before you see an answer. If something is wrong, the query goes back to the AI to be fixed.
 
-![The AI's first query looks for "cash on delivery". The checker circles it in red and says the data calls it COD. The second query is right, and the answer appears.](docs/demo.gif)
+**[Try it live](https://sql-analyst-wheat.vercel.app)**, with nothing to install. It runs on free plans, so each visitor can ask 20 new questions an hour.
+
+[![The AI's first query looks for "cash on delivery". The checker circles it in red and says the data calls it COD. The second query is right, and the answer appears.](docs/demo.gif)](https://sql-analyst-wheat.vercel.app)
 
 ## Why a checker?
 
@@ -40,15 +42,22 @@ flowchart LR
 
 I wrote a [70-question exam](eval/benchmark.toml): 40 questions to build with, and 30 that stay sealed until the end.
 
-| Score out of 40 | gpt-oss-20b | gpt-oss-120b |
+| Right answers out of 40 | gpt-oss-20b | gpt-oss-120b |
 |---|---|---|
 | Only the table design | 20 | 23 |
 | With the definitions | 33 | 31 |
-| With the definitions and the checker | exam in progress | exam in progress |
+| With another try after an SQL error | 33 | 32 |
+| With the checker | 40 | 39 |
+
+These are the 40 questions I built it with, so a high score is expected. The 30 sealed questions will show the real one.
+
+**Wrong queries rarely give an error.** On their first try, the two models got 17 answers wrong, and only 3 of those gave an SQL error. An agent that waits for errors would miss the other 14. The checker noticed all 17 and doubted no right answer, and the AI then fixed 16.
+
+**One mistake is left.** Asked which product is bought most often together with headphones, the bigger model added up units instead of counting orders. Every word in that query exists in the data, so the checker had nothing to notice.
 
 **The definitions mattered more than the size of the model.** They were worth 8 to 13 questions. A model six times bigger was worth 3 without them, and nothing with them.
 
-**Some right answers are luck.** A wrong query can still name the right best-seller. So each query is marked on six stores with different data, and it has to be right on all of them. That exposed three lucky answers.
+**Some right answers are luck.** A wrong query can still name the right best-seller. So each query is marked on six stores with different data, and it has to be right on all of them. That exposed four lucky answers.
 
 **The answer key is checked too.** Every right answer is worked out a second time in plain Python, without any SQL joins.
 
@@ -71,7 +80,7 @@ pip install -r requirements.txt
 python src/app.py
 ```
 
-Then open http://localhost:8000. The first example works without an API key, because its answer is saved. To ask your own questions, get a free key from [Groq](https://console.groq.com/keys) and put it in a file called `.env`:
+Then open http://localhost:8000. The six examples work without an API key, because their answers are saved. To ask your own questions, get a free key from [Groq](https://console.groq.com/keys) and put it in a file called `.env`:
 
 ```
 GROQ_API_KEY=your_key
@@ -81,6 +90,7 @@ GROQ_API_KEY=your_key
 |---|---|
 | Ask from the terminal and see each step | `python src/ask.py "Which city brings in the most revenue?"` |
 | Give the exam to the agent | `python src/exam.py --analyst agent` |
+| See what each part adds to the score (an ablation study) | `python src/ablation.py` |
 | Run the tests | `python -m pytest` |
 
 The AI's exam replies are saved in [eval/replies](eval/replies), so anyone can mark the exam again without a key.
@@ -97,4 +107,4 @@ The same definitions, checks and safe runner also work as an [MCP server](src/mc
 
 ## Built with
 
-Python, SQLite, LangGraph, sqlglot, MCP, FastAPI, Groq, pytest, and plain HTML, CSS and JavaScript.
+Python, SQLite, LangGraph, sqlglot, MCP, FastAPI, Groq, Vercel, pytest, and plain HTML, CSS and JavaScript.

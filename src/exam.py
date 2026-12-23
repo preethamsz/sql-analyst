@@ -46,10 +46,22 @@ def known_mistakes(question):
         yield "counts pending orders", re.sub(only_completed, "status <> 'cancelled'", question["sql"])
 
 
-def find_mistake(question, right, given, store):
-    """Say why an answer is wrong, as exactly as we can."""
-    for mistake, sql in known_mistakes(question):
-        if same_answer(run_query(sql, db_path=store).rows, given.rows):
+def always_agree(one, other, stores):
+    """Do two queries give the same answer on every store?"""
+    try:
+        return all(same_answer(run_query(one, db_path=store).rows, run_query(other, db_path=store).rows)
+                   for store in stores)
+    except QueryError:
+        return False
+
+
+def find_mistake(question, sql, right, given, stores):
+    """Say why an answer is wrong, as exactly as we can.
+
+    One store isn't enough for this: two different mistakes can name the same product there.
+    """
+    for mistake, wrong_sql in known_mistakes(question):
+        if always_agree(wrong_sql, sql, stores):
             return mistake
     if all(value in (None, 0) for row in given.rows for value in row):
         return "found nothing"
@@ -77,7 +89,7 @@ def mark(question, attempt, stores):
             return False, f"query failed: {str(error).split('. ')[0]}"
         right = run_query(question["sql"], db_path=store)
         if not same_answer(right.rows, given.rows):
-            mistake = find_mistake(question, right, given, store)
+            mistake = find_mistake(question, attempt.sql, right, given, stores)
             return False, mistake if number == 0 else f"right by luck: {mistake}"
     return True, ""
 

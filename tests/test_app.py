@@ -83,6 +83,11 @@ def test_opening_the_page_never_uses_up_a_request(ask):
     assert [step["step"] for step in steps] == ["stopped"]
 
 
+@pytest.mark.parametrize("example", re.findall(r'data-question="(.+?)"', (web.WEB / "index.html").read_text("utf-8")))
+def test_the_examples_are_free(ask, example):
+    assert ask(web.models, example, only_saved=True)[-1]["step"] in ("answer", "declined")
+
+
 def test_one_visitor_cannot_use_up_all_requests(ask, monkeypatch):
     monkeypatch.setattr(web, "address_header", "x-real-ip")      # as on Vercel
     for _ in range(web.QUESTIONS_PER_HOUR):

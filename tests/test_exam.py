@@ -51,6 +51,13 @@ def test_a_lucky_answer_is_found_out(stores):
     assert exam.mark(QUESTIONS["d09"], Attempt(sql=lucky), stores) == (False, "right by luck: counts cancelled orders")
 
 
+def test_it_does_not_name_the_wrong_mistake(stores):
+    """From a real exam: this query adds up units instead of counting orders. On the second store, that
+    names the same product as counting cancelled orders would, so one store can't tell the two apart."""
+    units = QUESTIONS["d32"]["sql"].replace("COUNT(*)", "SUM(other_items.quantity)")
+    assert exam.mark(QUESTIONS["d32"], Attempt(sql=units), stores) == (False, "right by luck: different answer")
+
+
 def test_asking_which_person_is_a_right_answer(stores):
     asked = Attempt(asked="Which one?")
     assert exam.mark(QUESTIONS["d38"], asked, stores) == (True, "")

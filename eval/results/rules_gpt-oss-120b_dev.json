@@ -121,7 +121,7 @@
   "group": "hard",
   "question": "By what percentage did revenue grow from January-November 2025 to January-November 2026? Round to 2 decimals.",
   "correct": false,
-  "note": "query failed: Stopped: the query took longer than 5 seconds.",
+  "note": "query failed: Stopped: the query took longer than 5 seconds",
   "sql": "SELECT ROUND(\n         (rev2026 - rev2025) * 100.0 / NULLIF(rev2025, 0),\n         2\n       ) AS revenue_growth_pct\nFROM (\n    SELECT\n        COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS rev2025,\n        COALESCE(SUM(oi2.quantity * oi2.unit_price), 0) AS rev2026\n    FROM (\n        SELECT 1\n    ) dummy\n    LEFT JOIN orders o1\n        ON date(o1.ordered_at) BETWEEN '2025-01-01' AND '2025-11-30'\n        AND o1.status = 'completed'\n    LEFT JOIN order_items oi\n        ON oi.order_id = o1.order_id\n    LEFT JOIN orders o2\n        ON date(o2.ordered_at) BETWEEN '2026-01-01' AND '2026-11-30'\n        AND o2.status = 'completed'\n    LEFT JOIN order_items oi2\n        ON oi2.order_id = o2.order_id\n);",
   "declined": null,
   "asked": null,

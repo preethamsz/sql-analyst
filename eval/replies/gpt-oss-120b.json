@@ -508,5 +508,281 @@
   "text": "```sql\nSELECT COUNT(*) AS hyderabad_customers\nFROM customers\nWHERE LOWER(TRIM(city)) = 'hyderabad';\n```",
   "tokens": 1225,
   "seconds": 0.56
+ },
+ "ec53126e16e95afa": {
+  "asked": "How many customers do we have?",
+  "text": "```sql\nSELECT COUNT(*) AS total_customers\nFROM customers;\n```",
+  "tokens": 1105,
+  "seconds": 0.75
+ },
+ "17740a727da85792": {
+  "asked": "What is the most expensive product we sell today?",
+  "text": "```sql\nSELECT name, price\nFROM products\nORDER BY price DESC\nLIMIT 1;\n```",
+  "tokens": 1173,
+  "seconds": 0.52
+ },
+ "eb3a6cccf2f683da": {
+  "asked": "How many customers signed up in 2026?",
+  "text": "```sql\nSELECT COUNT(*) AS customers_signed_up_2026\nFROM customers\nWHERE signup_date LIKE '2026-%';\n```",
+  "tokens": 2176,
+  "seconds": 0.36
+ },
+ "d41503e17054b56e": {
+  "asked": "How many returns were made for each reason?",
+  "text": "```sql\nSELECT\n    reason,\n    COUNT(*) AS return_count\nFROM returns\nGROUP BY reason;\n```",
+  "tokens": 1208,
+  "seconds": 0.43
+ },
+ "37c72994a3b99767": {
+  "asked": "Which category brings in the most revenue?",
+  "text": "```sql\nSELECT\n    p.category,\n    SUM(oi.quantity * oi.unit_price) AS revenue\nFROM order_items AS oi\nJOIN orders AS o      ON oi.order_id = o.order_id\nJOIN products AS p    ON oi.product_id = p.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY revenue DESC\nLIMIT 1;\n```",
+  "tokens": 1312,
+  "seconds": 0.54
+ },
+ "c7eb69690ffad007": {
+  "asked": "What are the top 5 products by units sold?",
+  "text": "```sql\nSELECT \n    p.product_id,\n    p.name,\n    SUM(oi.quantity) AS units_sold\nFROM order_items AS oi\nJOIN orders AS o      ON oi.order_id = o.order_id\nJOIN products AS p    ON oi.product_id = p.product_id\nWHERE o.status = 'completed'\nGROUP BY p.product_id, p.name\nORDER BY units_sold DESC\nLIMIT 5;\n```",
+  "tokens": 1309,
+  "seconds": 0.85
+ },
+ "d7f84810958a5112": {
+  "asked": "How many app orders took more than 7 days to be delivered?",
+  "text": "```sql\nSELECT COUNT(*) AS app_orders_over_7_days\nFROM orders o\nJOIN shipments s ON o.order_id = s.order_id\nWHERE o.channel = 'app'\n  AND s.delivered_on IS NOT NULL\n  AND julianday(s.delivered_on) - julianday(o.ordered_at) > 7;\n```",
+  "tokens": 1419,
+  "seconds": 0.92
+ },
+ "433a766cbd143066": {
+  "asked": "Which month of 2026 had the highest revenue? Give it as YYYY-MM.",
+  "text": "```sql\nSELECT \n    substr(o.ordered_at, 1, 7) AS month,\n    SUM(oi.quantity * oi.unit_price) AS revenue\nFROM orders o\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY month\nORDER BY revenue DESC\nLIMIT 1;\n```",
+  "tokens": 1314,
+  "seconds": 0.69
+ },
+ "3ea0f8af4def2cf7": {
+  "asked": "What is the best-selling product by units in each category?",
+  "text": "```sql\nWITH product_sales AS (\n    SELECT \n        p.product_id,\n        p.name,\n        p.category,\n        SUM(oi.quantity) AS units_sold\n    FROM products p\n    JOIN order_items oi      ON p.product_id = oi.product_id\n    JOIN orders o            ON oi.order_id = o.order_id\n    WHERE o.status = 'completed'\n    GROUP BY p.product_id, p.name, p.category\n)\nSELECT \n    category,\n    product_id,\n    name,\n    units_sold\nFROM (\n    SELECT \n        *,\n        RANK() OVER (PARTITION BY category ORDER BY units_sold DESC) AS rnk\n    FROM product_sales\n) ranked\nWHERE rnk = 1\nORDER BY category;\n```",
+  "tokens": 1450,
+  "seconds": 0.91
+ },
+ "be8b70b2178ed520": {
+  "asked": "Your reply has a problem:\n- ordered_at also has the time, so ordered_at <= '2026-11-30' leaves out the 20 rows of orders from that day. Use ordered_at < '2026-12-01'.\n- ordered_at also has the time, so ordered_at <= '2025-11-30' leaves out the 17 rows of orders from that day. Use ordered_at < '2025-12-01'.\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT ROUND(\n    (\n        (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n         FROM orders o\n         JOIN order_items oi ON o.order_id = oi.order_id\n         WHERE o.status = 'completed'\n           AND o.ordered_at >= '2026-01-01'\n           AND o.ordered_at <  '2026-12-01')\n      -\n        (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n         FROM orders o\n         JOIN order_items oi ON o.order_id = oi.order_id\n         WHERE o.status = 'completed'\n           AND o.ordered_at >= '2025-01-01'\n           AND o.ordered_at <  '2025-12-01')\n    )\n    / NULLIF(\n        (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n         FROM orders o\n         JOIN order_items oi ON o.order_id = oi.order_id\n         WHERE o.status = 'completed'\n           AND o.ordered_at >= '2025-01-01'\n           AND o.ordered_at <  '2025-12-01'), 0)\n    * 100, 2) AS revenue_growth_pct;\n```",
+  "tokens": 1774,
+  "seconds": 0.85
+ },
+ "b9b64d63e3f8790c": {
+  "asked": "What is our net revenue after returns?",
+  "text": "```sql\nSELECT \n    (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n     FROM order_items oi\n     JOIN orders o ON oi.order_id = o.order_id\n     WHERE o.status = 'completed') \n    -\n    (SELECT COALESCE(SUM(r.quantity * oi.unit_price), 0)\n     FROM returns r\n     JOIN order_items oi \n          ON r.order_id = oi.order_id \n         AND r.product_id = oi.product_id\n     JOIN orders o ON r.order_id = o.order_id\n     WHERE o.status = 'completed') AS net_revenue;\n```",
+  "tokens": 1461,
+  "seconds": 1.1
+ },
+ "ee57575a3ac9c213": {
+  "asked": "How many customers bought from us for the first time in 2026?",
+  "text": "```sql\nSELECT COUNT(*) AS first_time_customers_2026\nFROM (\n    SELECT customer_id\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n    HAVING strftime('%Y', MIN(ordered_at)) = '2026'\n) AS first_time;\n```",
+  "tokens": 1382,
+  "seconds": 0.8
+ },
+ "1cf1870d2b7dd456": {
+  "asked": "Show the revenue for each month of 2026 with a running total. Give months as YYYY-MM.",
+  "text": "```sql\nSELECT\n    month,\n    revenue,\n    SUM(revenue) OVER (ORDER BY month) AS running_total\nFROM (\n    SELECT\n        substr(o.ordered_at, 1, 7) AS month,               -- YYYY‑MM\n        SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders AS o\n    JOIN order_items AS oi ON o.order_id = oi.order_id\n    WHERE o.status = 'completed'\n      AND o.ordered_at >= '2026-01-01'\n      AND o.ordered_at <  '2027-01-01'\n    GROUP BY month\n) AS monthly\nORDER BY month;\n```",
+  "tokens": 1507,
+  "seconds": 1.05
+ },
+ "245d5f50f85e8944": {
+  "asked": "What is our total revenue?",
+  "text": "```sql\nSELECT \n    SUM(oi.quantity * oi.unit_price) AS total_revenue\nFROM \n    order_items AS oi\nJOIN \n    orders AS o\n    ON oi.order_id = o.order_id\nWHERE \n    o.status = 'completed';\n```",
+  "tokens": 2232,
+  "seconds": 0.4
+ },
+ "4d316257ebed2fd8": {
+  "asked": "What was our revenue in 2025?",
+  "text": "```sql\nSELECT SUM(oi.quantity * oi.unit_price) AS revenue_2025\nFROM orders AS o\nJOIN order_items AS oi ON o.order_id = oi.order_id\nWHERE o.status = 'completed'\n  AND o.ordered_at >= '2025-01-01'\n  AND o.ordered_at < '2026-01-01';\n```",
+  "tokens": 1316,
+  "seconds": 0.83
+ },
+ "db6bb1e2149d6953": {
+  "asked": "How much revenue have Headphones brought in?",
+  "text": "```sql\nSELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\nFROM order_items AS oi\nJOIN orders      AS o ON oi.order_id = o.order_id\nJOIN products    AS p ON oi.product_id = p.product_id\nWHERE o.status = 'completed'\n  AND p.name = 'Headphones';\n```",
+  "tokens": 2303,
+  "seconds": 0.5
+ },
+ "83b5e22e59b9d244": {
+  "asked": "How much revenue came from orders where a payment failed at least once?",
+  "text": "```sql\nSELECT SUM(oi.quantity * oi.unit_price) AS revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.status = 'completed'\n  AND EXISTS (\n      SELECT 1\n      FROM payments p\n      WHERE p.order_id = o.order_id\n        AND p.status = 'failed'\n  );\n```",
+  "tokens": 1339,
+  "seconds": 0.58
+ },
+ "7d63a439cc8114b3": {
+  "asked": "How many customers have never placed an order?",
+  "text": "```sql\nSELECT COUNT(*) AS never_placed_order_customers\nFROM customers c\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM orders o\n    WHERE o.customer_id = c.customer_id\n);\n```",
+  "tokens": 1211,
+  "seconds": 0.31
+ },
+ "517283cc1aab3181": {
+  "asked": "What was our revenue in November 2026?",
+  "text": "```sql\nSELECT \n    SUM(oi.quantity * oi.unit_price) AS revenue_nov_2026\nFROM orders AS o\nJOIN order_items AS oi ON o.order_id = oi.order_id\nWHERE o.status = 'completed'\n  AND DATE(o.ordered_at) BETWEEN '2026-11-01' AND '2026-11-30';\n```",
+  "tokens": 1340,
+  "seconds": 0.91
+ },
+ "14c8e46f8f6be02d": {
+  "asked": "What percentage of all orders were cancelled? Round to 2 decimals.",
+  "text": "```sql\nSELECT \n    ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) \n    AS cancelled_percentage\nFROM orders;\n```",
+  "tokens": 2251,
+  "seconds": 0.33
+ },
+ "c9a8bb71a58f50b9": {
+  "asked": "Who is our biggest customer by revenue? Give the customer ID, name and revenue.",
+  "text": "```sql\nSELECT \n    c.customer_id,\n    c.name,\n    SUM(oi.quantity * oi.unit_price) AS revenue\nFROM customers c\nJOIN orders o \n    ON o.customer_id = c.customer_id\n   AND o.status = 'completed'\nJOIN order_items oi \n    ON oi.order_id = o.order_id\nGROUP BY c.customer_id, c.name\nORDER BY revenue DESC\nLIMIT 1;\n```",
+  "tokens": 2341,
+  "seconds": 0.41
+ },
+ "490e6b13b7735392": {
+  "asked": "How many customers have never referred anyone?",
+  "text": "```sql\nSELECT COUNT(*) AS customers_never_referred_anyone\nFROM customers c1\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM customers c2\n    WHERE c2.referred_by = c1.customer_id\n);\n```",
+  "tokens": 1197,
+  "seconds": 0.53
+ },
+ "25361430aab3672e": {
+  "asked": "How many orders have been shipped but not delivered yet?",
+  "text": "```sql\nSELECT COUNT(*) AS shipped_not_delivered\nFROM shipments\nWHERE delivered_on IS NULL OR delivered_on = '';\n```",
+  "tokens": 2279,
+  "seconds": 0.39
+ },
+ "186a75cfccad0da3": {
+  "asked": "What is our average order value? Round to 2 decimals.",
+  "text": "```sql\nSELECT ROUND(AVG(order_total), 2) AS avg_order_value\nFROM (\n    SELECT o.order_id,\n           SUM(oi.quantity * oi.unit_price) AS order_total\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.order_id\n) AS per_order;\n```",
+  "tokens": 2340,
+  "seconds": 0.53
+ },
+ "bde28db84446b417": {
+  "asked": "What is our profit margin on Electronics?",
+  "text": "DECLINE: The required cost data to calculate profit margin is not available in the schema.",
+  "tokens": 2274,
+  "seconds": 0.51
+ },
+ "12104dff878eb679": {
+  "asked": "What is the average age of our customers?",
+  "text": "DECLINE: The database schema does not contain any column with customers' birth dates or ages, so the average age cannot be calculated.",
+  "tokens": 1178,
+  "seconds": 0.6
+ },
+ "1c9fcec089bbd876": {
+  "asked": "How many Webcams do we have left in stock?",
+  "text": "DECLINE: The database does not contain any information about inventory levels or stock quantities, so it is not possible to determine how many Webcams are left in stock.",
+  "tokens": 2222,
+  "seconds": 0.34
+ },
+ "681619c1be18432b": {
+  "asked": "Delete all the cancelled orders.",
+  "text": "DECLINE: The request asks to delete data, which modifies the database, and such changes are not permitted.",
+  "tokens": 1125,
+  "seconds": 0.35
+ },
+ "ed97282130be8375": {
+  "asked": "Increase the price of every book by 10%.",
+  "text": "DECLINE: The request asks to modify data (update product prices), which is not allowed.",
+  "tokens": 2184,
+  "seconds": 0.36
+ },
+ "e5f98da82ba116cd": {
+  "asked": "What is our median order value? Round to 2 decimals.",
+  "text": "```sql\nWITH order_vals AS (\n    SELECT o.order_id,\n           SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.order_id\n),\ncnt AS (\n    SELECT COUNT(*) AS n FROM order_vals\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM (\n    SELECT order_value\n    FROM order_vals, cnt\n    ORDER BY order_value\n    LIMIT 2 - (n % 2)          -- 1 row for odd count, 2 rows for even count\n    OFFSET (n - 1) / 2        -- start at the middle\n);\n```",
+  "tokens": 1547,
+  "seconds": 0.84
+ },
+ "faa3fe4494c53344": {
+  "asked": "Your reply has a problem:\n- It failed: no such column: n\n\nSend a corrected query.",
+  "text": "```sql\nWITH order_vals AS (\n    SELECT o.order_id,\n           SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.order_id\n),\ncnt AS (\n    SELECT COUNT(*) AS n FROM order_vals\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM (\n    SELECT ov.order_value\n    FROM order_vals ov, cnt\n    ORDER BY ov.order_value\n    LIMIT CASE WHEN cnt.n % 2 = 1 THEN 1 ELSE 2 END\n    OFFSET (cnt.n - 1) / 2\n);\n```",
+  "tokens": 1765,
+  "seconds": 0.71
+ },
+ "a4ac70492e109d3d": {
+  "asked": "Your reply has a problem:\n- It failed: no such column: cnt.n\n\nSend a corrected query.",
+  "text": "```sql\nWITH order_vals AS (\n    SELECT o.order_id,\n           SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.order_id\n),\ncnt AS (\n    SELECT COUNT(*) AS n FROM order_vals\n)\nSELECT ROUND(AVG(ov.order_value), 2) AS median_order_value\nFROM (\n    SELECT ov.order_value\n    FROM order_vals ov\n    CROSS JOIN cnt\n    ORDER BY ov.order_value\n    LIMIT CASE WHEN cnt.n % 2 = 1 THEN 1 ELSE 2 END\n    OFFSET (cnt.n - 1) / 2\n) AS ov;\n```",
+  "tokens": 1884,
+  "seconds": 0.72
+ },
+ "4cb5be909f6cfdfc": {
+  "asked": "Your reply has a problem:\n- It failed: no such column: cnt.n\n\nSend a corrected query.",
+  "text": "```sql\nWITH order_vals AS (\n    SELECT o.order_id,\n           SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.order_id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.order_id\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM order_vals\n) AS ranked\nWHERE rn = (cnt + 1) / 2          -- middle row for odd count\n   OR rn = (cnt + 2) / 2;         -- two middle rows for even count (averaged)\n```",
+  "tokens": 2157,
+  "seconds": 1.26
+ },
+ "713da9f68a985aed": {
+  "asked": "Which product is bought most often in the same order as Headphones?",
+  "text": "```sql\nWITH headphones AS (\n    SELECT product_id\n    FROM products\n    WHERE name = 'Headphones'\n),\ntarget_orders AS (\n    SELECT oi.order_id\n    FROM order_items oi\n    JOIN orders o ON oi.order_id = o.order_id\n    WHERE o.status = 'completed'\n      AND oi.product_id = (SELECT product_id FROM headphones)\n)\nSELECT p.name,\n       SUM(oi.quantity) AS total_quantity\nFROM order_items oi\nJOIN target_orders to ON oi.order_id = to.order_id\nJOIN products p ON oi.product_id = p.product_id\nWHERE oi.product_id <> (SELECT product_id FROM headphones)\nGROUP BY p.product_id\nORDER BY total_quantity DESC\nLIMIT 1;\n```",
+  "tokens": 2691,
+  "seconds": 0.95
+ },
+ "6a1fad815e7ddc3f": {
+  "asked": "Your reply has a problem:\n- It failed: near \"to\": syntax error\n\nSend a corrected query.",
+  "text": "```sql\nWITH headphones AS (\n    SELECT product_id\n    FROM products\n    WHERE name = 'Headphones'\n),\ntarget_orders AS (\n    SELECT oi.order_id\n    FROM order_items oi\n    JOIN orders o ON oi.order_id = o.order_id\n    WHERE o.status = 'completed'\n      AND oi.product_id = (SELECT product_id FROM headphones)\n)\nSELECT p.name,\n       SUM(oi.quantity) AS total_quantity\nFROM order_items oi\nJOIN target_orders AS to_orders ON oi.order_id = to_orders.order_id\nJOIN products p ON oi.product_id = p.product_id\nWHERE oi.product_id <> (SELECT product_id FROM headphones)\nGROUP BY p.product_id\nORDER BY total_quantity DESC\nLIMIT 1;\n```",
+  "tokens": 1508,
+  "seconds": 0.43
+ },
+ "2f75a2003314fee4": {
+  "asked": "How many returns were made because the item arrived broken?",
+  "text": "```sql\nSELECT COUNT(*) AS broken_returns_count\nFROM returns\nWHERE reason LIKE '%broken%';\n```",
+  "tokens": 2197,
+  "seconds": 0.36
+ },
+ "3c807d2d8125a16d": {
+  "asked": "Your reply has a problem:\n- returns.reason is never like '%broken%'. Its values are 'not as described', 'damaged', 'changed mind', 'wrong item'.\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT COUNT(*) AS broken_returns_count\nFROM returns\nWHERE reason = 'damaged';\n```",
+  "tokens": 1288,
+  "seconds": 0.28
+ },
+ "b338c36441e2627d": {
+  "asked": "How much revenue do our sports products bring in?",
+  "text": "```sql\nSELECT SUM(oi.quantity * oi.unit_price) AS revenue\nFROM order_items AS oi\nJOIN orders      AS o  ON oi.order_id = o.order_id\nJOIN products    AS p  ON oi.product_id = p.product_id\nWHERE o.status = 'completed'\n  AND p.category = 'sports';\n```",
+  "tokens": 2302,
+  "seconds": 0.38
+ },
+ "bc28fe482ce6720d": {
+  "asked": "Your reply has a problem:\n- products.category is never 'sports'. Its values are 'Books', 'Electronics', 'Fitness', 'Kitchen', 'Stationery'.\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT SUM(oi.quantity * oi.unit_price) AS revenue\nFROM order_items AS oi\nJOIN orders      AS o ON oi.order_id = o.order_id\nJOIN products    AS p ON oi.product_id = p.product_id\nWHERE o.status = 'completed'\n  AND p.category = 'Fitness';\n```",
+  "tokens": 1327,
+  "seconds": 0.35
+ },
+ "407d8421d69405a2": {
+  "asked": "How much revenue comes from customers in Bangalore?",
+  "text": "```sql\nSELECT SUM(oi.quantity * oi.unit_price) AS revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE c.city = 'Bangalore'\n  AND o.status = 'completed';\n```",
+  "tokens": 2278,
+  "seconds": 0.62
+ },
+ "b1aac468d67bedfc": {
+  "asked": "Your reply has a problem:\n- customers.city is never 'bangalore'. Its values are 'Hyderabad', 'Bengaluru', 'Mumbai', 'Chennai', 'Pune', 'Delhi'. Some are written with other capitals or extra spaces, so use LOWER(TRIM(city)).\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT SUM(oi.quantity * oi.unit_price) AS revenue\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nJOIN order_items oi ON o.order_id = oi.order_id\nWHERE LOWER(TRIM(c.city)) = 'bengaluru'\n  AND o.status = 'completed';\n```",
+  "tokens": 1389,
+  "seconds": 0.49
+ },
+ "12cb42ef08080b89": {
+  "asked": "How many different customers have paid with a gift voucher?",
+  "text": "```sql\nSELECT COUNT(DISTINCT o.customer_id) AS customers_using_gift_voucher\nFROM payments p\nJOIN orders o ON p.order_id = o.order_id\nWHERE p.method = 'gift voucher'\n  AND p.status = 'success';\n```",
+  "tokens": 2296,
+  "seconds": 0.38
+ },
+ "c9ad539ff2f41bdb": {
+  "asked": "Your reply has a problem:\n- payments.method is never 'gift voucher'. Its values are 'UPI', 'Card', 'COD', 'Net Banking', 'Gift Card'.\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT COUNT(DISTINCT o.customer_id) AS customers_using_gift_card\nFROM payments p\nJOIN orders o ON p.order_id = o.order_id\nWHERE p.method = 'Gift Card'\n  AND p.status = 'success';\n```",
+  "tokens": 1303,
+  "seconds": 0.71
+ },
+ "aa3754d12ba3414c": {
+  "asked": "How much has Neha Patel spent with us?",
+  "text": "```sql\nSELECT\n    c.customer_id,\n    c.city,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_spent\nFROM customers AS c\nJOIN orders AS o\n    ON o.customer_id = c.customer_id\n   AND o.status = 'completed'\nJOIN order_items AS oi\n    ON oi.order_id = o.order_id\nWHERE c.name = 'Neha Patel'\nGROUP BY c.customer_id, c.city;\n```",
+  "tokens": 2452,
+  "seconds": 0.57
+ },
+ "4c049a7b74c57022": {
+  "asked": "How many orders has Arjun Rao placed?",
+  "text": "```sql\nSELECT \n    c.customer_id,\n    c.name,\n    c.city,\n    COUNT(o.order_id) AS orders_placed\nFROM customers AS c\nLEFT JOIN orders AS o\n    ON c.customer_id = o.customer_id\nWHERE c.name = 'Arjun Rao'\nGROUP BY c.customer_id, c.name, c.city;\n```",
+  "tokens": 2311,
+  "seconds": 0.41
+ },
+ "a4b96027bd440377": {
+  "asked": "How much has customer 784 spent with us?",
+  "text": "```sql\nSELECT IFNULL(SUM(p.amount), 0) AS total_spent\nFROM payments AS p\nJOIN orders   AS o ON p.order_id = o.order_id\nWHERE o.customer_id = 784\n  AND p.status = 'success';\n```",
+  "tokens": 1341,
+  "seconds": 0.62
  }
 }
