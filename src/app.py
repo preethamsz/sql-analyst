@@ -3,6 +3,7 @@
     python src/app.py            then open http://localhost:8000
 """
 import argparse
+import hashlib
 import json
 import time
 from collections import defaultdict
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -22,7 +23,9 @@ from present import answer, changes, definitions, marks
 from safe_sql import DB_PATH, run_query
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-MODEL_ORDER = ["gpt-oss-20b", "gpt-oss-120b", "qwen3.8-27b"]
+# Part of the address of the page's files. It changes when they do, so that no browser keeps showing old ones.
+VERSION = hashlib.sha256(b"".join(file.read_bytes() for file in sorted(WEB.glob("*.*")))).hexdigest()[:8]
+MODEL_ORDER = ["qwen3.8-27b", "gpt-oss-20b", "gpt-oss-120b"]
 QUESTIONS_PER_HOUR = 20      # for one visitor, so that nobody can use up the free AI requests alone
 
 
@@ -34,9 +37,10 @@ async def prepare(app):
 
 
 app = FastAPI(title="SQL Analyst", lifespan=prepare, docs_url=None, redoc_url=None, openapi_url=None)
-app.mount("/static", StaticFiles(directory=WEB), name="static")
+app.mount(f"/static/{VERSION}", StaticFiles(directory=WEB), name="static")
 models = FirstAvailable([Model(name, keep=False) for name in MODEL_ORDER])
 visits = defaultdict(list)      # when each visitor asked a new question
+address_header = None           # index.py sets this on Vercel
 
 
 class Earlier(BaseModel):
@@ -50,10 +54,12 @@ class Question(BaseModel):
     only_saved: bool = False      # opening the page must never use up an AI request
 
 
+@app.head("/")      # what programs that check links ask for
 @app.get("/")
 def page():
+    html = (WEB / "index.html").read_text("utf-8").replace("/static/", f"/static/{VERSION}/")
     # The browser may only load files from this server, so text from the database can never run as code.
-    return FileResponse(WEB / "index.html", headers={"Content-Security-Policy": "default-src 'self'"})
+    return HTMLResponse(html, headers={"Content-Security-Policy": "default-src 'self'", "Cache-Control": "no-cache"})
 
 
 @app.get("/health")
@@ -75,7 +81,7 @@ def ask(new: Question, request: Request):
     start = begin(new.question.strip(), [(before.question, before.sql) for before in new.earlier])
     if new.only_saved:
         steps = work(start, OnlySaved(models))
-    elif models.knows(start["messages"]) or may_ask(request.client.host):
+    elif models.knows(start["messages"]) or may_ask(visitor(request)):
         steps = work(start, models)
     else:
         steps = [{"step": "stopped", "text": f"You have asked {QUESTIONS_PER_HOUR} questions in the last hour, and "
@@ -83,12 +89,17 @@ def ask(new: Question, request: Request):
     return StreamingResponse((json.dumps(step) + "\n" for step in steps), media_type="application/x-ndjson")
 
 
-def may_ask(visitor):
+def visitor(request):
+    """Tell visitors apart by their address. Anyone can send a false header, so it only counts on Vercel."""
+    return request.headers.get(address_header) if address_header else request.client.host
+
+
+def may_ask(address):
     hour_ago = time.monotonic() - 3600
-    visits[visitor] = [when for when in visits[visitor] if when > hour_ago]
-    if len(visits[visitor]) >= QUESTIONS_PER_HOUR:
+    visits[address] = [when for when in visits[address] if when > hour_ago]
+    if len(visits[address]) >= QUESTIONS_PER_HOUR:
         return False
-    visits[visitor].append(time.monotonic())
+    visits[address].append(time.monotonic())
     return True
 
 

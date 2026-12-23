@@ -1,5 +1,7 @@
 import json
 import re
+import subprocess
+import sys
 
 import pytest
 from fastapi.testclient import TestClient
@@ -30,9 +32,9 @@ def ask(monkeypatch, db_path):
     monkeypatch.setattr(web, "visits", web.defaultdict(list))
     browser = TestClient(web.app)
 
-    def ask(model, question="A question", **more):
+    def ask(model, question="A question", address="1.1.1.1", **more):
         monkeypatch.setattr(web, "models", model)
-        response = browser.post("/ask", json={"question": question, **more})
+        response = browser.post("/ask", json={"question": question, **more}, headers={"x-real-ip": address})
         assert response.status_code == 200
         return [json.loads(line) for line in response.text.splitlines()]
 
@@ -81,11 +83,29 @@ def test_opening_the_page_never_uses_up_a_request(ask):
     assert [step["step"] for step in steps] == ["stopped"]
 
 
-def test_one_visitor_cannot_use_up_all_requests(ask):
+def test_one_visitor_cannot_use_up_all_requests(ask, monkeypatch):
+    monkeypatch.setattr(web, "address_header", "x-real-ip")      # as on Vercel
     for _ in range(web.QUESTIONS_PER_HOUR):
         ask(Script("DECLINE: no"))
     assert "in the last hour" in ask(Script())[-1]["text"]
     assert ask(Script("DECLINE: saved", saved=["A question"]))[-1]["step"] == "declined"      # saved answers stay free
+    assert ask(Script("DECLINE: no"), address="2.2.2.2")[-1]["step"] == "declined"            # and so do other visitors
+
+
+def test_away_from_vercel_a_false_address_does_not_help(ask):
+    for number in range(web.QUESTIONS_PER_HOUR):
+        ask(Script("DECLINE: no"), address=f"3.3.3.{number}")
+    assert "in the last hour" in ask(Script(), address="4.4.4.4")[-1]["text"]
+
+
+def test_vercel_can_start_the_app():
+    """Vercel only loads index.py, from the project folder."""
+    root = web.WEB.parent
+    code = "import index; print(index.app.title, index.web.address_header)"
+    started = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=60)
+    assert started.stdout.strip() == "SQL Analyst x-real-ip", started.stderr
+    settings = json.loads((root / "vercel.json").read_text("utf-8"))
+    assert list(settings["functions"]) == ["index.py"]
 
 
 @pytest.mark.parametrize("body", [{"question": ""}, {"question": "x" * 301}, {},
@@ -96,10 +116,12 @@ def test_odd_requests_are_refused(ask, body):
 
 def test_the_page_and_its_files_load(ask):
     page = ask.browser.get("/")
+    assert ask.browser.head("/").status_code == 200
     assert "default-src 'self'" in page.headers["content-security-policy"]
     assert not re.search(r"<script(?![^>]*src=)|\son\w+=|style=", page.text), "the browser would block these"
     files = re.findall(r'(?:src|href)="(/static/[^"]+)"', page.text)
     assert len(files) >= 5 and all(ask.browser.get(file).status_code == 200 for file in files)
+    assert all(web.VERSION in file for file in files), "a browser could keep showing an old version of these"
     assert ask.browser.get("/health").json() == {"status": "ok"}
 
 

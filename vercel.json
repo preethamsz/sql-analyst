@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": "python src/build_db.py",
+  "regions": [
+    "bom1"
+  ],
+  "functions": {
+    "index.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{tests/**,docs/**,claude_desktop/**,*.mcpb,eval/results/**}"
+    }
+  }
+}
