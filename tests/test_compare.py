@@ -9,6 +9,11 @@ def test_capitals_spaces_and_rounding_do_not_matter():
     assert same_answer([("Pune", 8.85)], [("PUNE ", 8.853)])
 
 
+def test_numbers_written_as_text_count_as_numbers():
+    assert same_answer([(8.85, 100464.0)], [("8.85%", "100,464")])
+    assert not same_answer([("2026-11",)], [("2026-10",)])
+
+
 def test_extra_columns_are_allowed():
     assert same_answer([("Notebook",)], [("Notebook", 1350)])
 

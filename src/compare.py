@@ -1,11 +1,15 @@
 """Decide whether two query results give the same answer."""
+import re
 from itertools import permutations
+
+NUMBER = re.compile(r"-?[\d,]*\.?\d+%?")
 
 
 def clean(value):
-    """Ignore differences that don't matter: capital letters, spaces, 5 against 5.0."""
+    """Ignore differences that don't matter: capital letters, spaces, 5 against 5.0 or "5%"."""
     if isinstance(value, str):
-        return value.strip().casefold()
+        text = value.strip().casefold()
+        return float(text.replace(",", "").rstrip("%")) if NUMBER.fullmatch(text) else text
     if isinstance(value, (int, float)):
         return float(value)
     return value
