@@ -58,7 +58,8 @@ def test_asking_which_person_is_a_right_answer(stores):
 
 
 @pytest.fixture
-def results(monkeypatch, tmp_path):
+def results(monkeypatch, tmp_path, stores):
+    monkeypatch.setattr(exam, "build_stores", lambda folder: stores)      # building them again takes seconds
     monkeypatch.setattr(exam, "RESULTS", tmp_path)
     monkeypatch.setattr(exam, "ANALYSTS", {"baseline": perfect, "agent": perfect})
     return tmp_path

@@ -16,7 +16,8 @@ def pretend_groq(*answers):
 
 
 def success(text="SELECT 1", tokens=800):
-    return httpx.Response(200, headers={"x-ratelimit-remaining-requests": "42"}, json={
+    limits = {"x-ratelimit-remaining-requests": "42", "x-ratelimit-limit-requests": "100"}
+    return httpx.Response(200, headers=limits, json={
         "id": "1", "object": "chat.completion", "created": 1, "model": "test",
         "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
         "usage": {"prompt_tokens": 700, "completion_tokens": tokens - 700, "total_tokens": tokens}})
@@ -50,7 +51,7 @@ def test_the_same_question_is_only_sent_once(tmp_path, waits):
 def test_it_knows_how_many_requests_are_left(tmp_path, waits):
     model = llm.Model("gpt-oss-20b", pretend_groq(success()), tmp_path)
     model.ask(QUESTION)
-    assert "Groq allows 42 more requests for gpt-oss-20b" in model.allowance
+    assert model.allowance == "Groq allows 42 more requests for gpt-oss-20b now, and gives one back every 14 minutes."
 
 
 def test_short_limit_waits_and_tries_again(tmp_path, waits):
@@ -61,7 +62,7 @@ def test_short_limit_waits_and_tries_again(tmp_path, waits):
 
 def test_daily_limit_stops_with_a_clear_message(tmp_path, waits):
     model = llm.Model("gpt-oss-20b", pretend_groq(too_many(864)), tmp_path)
-    with pytest.raises(llm.LimitReached, match="daily limit"):
+    with pytest.raises(llm.LimitReached, match="daily limit .* comes back in 14 minutes"):
         model.ask(QUESTION)
 
 

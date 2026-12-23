@@ -17,7 +17,7 @@ from langgraph.runtime import Runtime
 
 from attempt import Attempt, read_reply
 from baseline import SCHEMA
-from checks import check_words
+from checks import check_query
 from llm import Model
 from rules import RULES
 from safe_sql import DB_PATH, QueryError, Result, run_query
@@ -76,7 +76,7 @@ def find_problems(sql, db_path):
     """Run a query and return (result, problems)."""
     if not sql:
         return None, ["It has no SQL query, no DECLINE: and no ASK:."]
-    problems = check_words(sql, db_path)
+    problems = check_query(sql, db_path)
     try:
         result = run_query(sql, db_path=db_path)
     except QueryError as error:

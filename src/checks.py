@@ -1,7 +1,8 @@
-"""Compare the words in a query with the real data.
+"""Compare the words and dates in a query with the real data.
 
 Cash on delivery is stored as COD, and Hyderabad is sometimes typed "HYDERABAD". A query that
 uses the wrong word doesn't fail. It finds nothing and answers 0, which looks like a real answer.
+Dates are just as risky: orders have a time too, so "up to 2026-11-30" misses the whole last day.
 
 These messages go to an AI outside the company, so they only show category words such as 'COD'
 or 'Fitness'. They never show names of customers or free text such as reviews.
@@ -21,7 +22,7 @@ MOST_VALUES = 50       # a column with more different values than this isn't a l
 LONGEST_VALUE = 30     # and neither is one with longer values than this
 
 
-def check_words(sql, db_path):
+def check_query(sql, db_path):
     """Return a list of problems, worded so that the AI can act on them."""
     problems = []
     try:
@@ -32,12 +33,15 @@ def check_words(sql, db_path):
             for expression in groups(part, db_path):
                 if table := use_real_column(expression, part, db_path):
                     problems.append(check_group(table, expression, db_path))
+            for expression, sign, day in day_limits(part):
+                if table := use_real_column(expression, part, db_path):
+                    problems.append(check_day(table, expression, sign, day, db_path))
     except (sqlglot.errors.SqlglotError, QueryError):
         pass      # some part can't be checked on its own, and running the query will show if it's wrong
     return list(dict.fromkeys(problem for problem in problems if problem))
 
 
-# Step 1: find the places in the query that depend on how words are written.
+# Step 1: find the places in the query that depend on how words and dates are written.
 
 def comparisons(part):
     """Yield (expression, sign, word) wherever the query compares something with a fixed word or number."""
@@ -69,6 +73,14 @@ def groups(part, db_path):
                 if not origin(column.name, column.table, part, db_path)[0]:      # SQLite prefers a real column
                     column = new_names[column.name]
             yield column.unalias().copy()
+
+
+def day_limits(part):
+    """Yield (expression, sign, day) wherever the query says "up to" or "after" a fixed value."""
+    for test in part.find_all(exp.LTE, exp.GT, exp.Between):
+        sign, day = (">" if isinstance(test, exp.GT) else "<="), test.args.get("high") or test.expression
+        if not day.find(exp.Column, exp.Select):
+            yield test.this.copy(), sign, day
 
 
 # Step 2: find out which table each of them reads.
@@ -141,6 +153,8 @@ def check_comparison(table, expression, sign, word, db_path):
             problem += f" Its values are {in_quotes(words)}."
         if untidy:
             problem += f" Some are written with other capitals or extra spaces, so use {tidied(expression)}."
+        if places := columns_with(word.name.strip("% ").lower(), db_path):
+            problem += f" But {' and '.join(places)} does have it."
         return problem
 
 
@@ -151,6 +165,23 @@ def check_group(table, expression, db_path):
     if really < different:
         return (f"{left} in {table} has {different} different values, but only {really} if you ignore capitals and "
                 f"extra spaces. Write {tidy} in the GROUP BY or DISTINCT itself.")
+
+
+def check_day(table, expression, sign, day, db_path):
+    left, day = expression.sql("sqlite"), day.sql("sqlite")
+    rows, next_day = run_query(f"SELECT COUNT(*), DATE({day}, '+1 day') FROM {table} WHERE LENGTH({day}) = 10 "
+                               f"AND LENGTH({left}) > 10 AND SUBSTR({left}, 1, 10) = {day}", db_path=db_path).rows[0]
+    if rows and next_day:
+        return (f"{left} also has the time, so {left} {sign} {day} {'leaves out' if sign == '<=' else 'includes'} "
+                f"the {rows} rows of {table} from that day. Use {left} {'<' if sign == '<=' else '>='} '{next_day}'.")
+
+
+def columns_with(word, db_path):
+    """List every column that has this word."""
+    word = exp.Literal.string(word).sql("sqlite")
+    looks = [f"SELECT '{table}.{column}' WHERE EXISTS (SELECT 1 FROM {table} WHERE LOWER(TRIM({column})) = {word})"
+             for table in sorted(TABLES) for column in columns_of(table, db_path) if not column.endswith("_id")]
+    return [place for place, in run_query(" UNION ALL ".join(looks), db_path=db_path).rows]
 
 
 def categories(table, column, db_path):

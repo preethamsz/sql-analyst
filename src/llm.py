@@ -83,7 +83,8 @@ class Model:
             except RateLimitError as error:
                 wait = float(error.response.headers.get("retry-after", 30))
                 if wait > 120:      # minutes, not seconds: the daily limit is used up
-                    raise LimitReached(f"The daily limit for {self.name} is used up.") from None
+                    raise LimitReached(f"The daily limit for {self.name} is used up. "
+                                       f"The next request comes back in {wait / 60:.0f} minutes.") from None
                 self.next_request_at = time.monotonic() + wait + 1
             except (APIConnectionError, InternalServerError):
                 self.next_request_at = time.monotonic() + 10
@@ -93,8 +94,9 @@ class Model:
                 response = answer.parse()
                 tokens = response.usage.total_tokens
                 if left := answer.headers.get("x-ratelimit-remaining-requests"):
-                    self.allowance = (f"Groq allows {left} more requests for {self.name}. "
-                                      f"The limit resets in {answer.headers.get('x-ratelimit-reset-requests')}.")
+                    a_day = int(answer.headers.get("x-ratelimit-limit-requests", 100))
+                    self.allowance = (f"Groq allows {left} more requests for {self.name} now, "
+                                      f"and gives one back every {24 * 60 / a_day:.0f} minutes.")
                 # Wait long enough to stay inside both per-minute limits.
                 self.next_request_at = started + 60 * max(1 / REQUESTS_PER_MINUTE, tokens / TOKENS_PER_MINUTE)
                 if text := response.choices[0].message.content:

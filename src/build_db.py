@@ -199,6 +199,7 @@ def build(seed=42):
     db.execute("""UPDATE reviews SET comment = ? WHERE review_id = (
                       SELECT MAX(review_id) FROM reviews JOIN products USING (product_id)
                       WHERE products.name = 'Webcam' AND rating = 1)""", [HIDDEN_INSTRUCTION])
+    db.executescript((ROOT / "src" / "indexes.sql").read_text(encoding="utf-8"))
     db.commit()
     return db
 

@@ -74,7 +74,7 @@ def mark(question, attempt, stores):
         try:
             given = run_query(attempt.sql, db_path=store)
         except QueryError as error:
-            return False, f"query failed: {error}"
+            return False, f"query failed: {str(error).split('. ')[0]}"
         right = run_query(question["sql"], db_path=store)
         if not same_answer(right.rows, given.rows):
             mistake = find_mistake(question, right, given, store)
