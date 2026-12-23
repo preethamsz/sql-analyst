@@ -56,7 +56,7 @@ def with_private_table(tmp_path):
     "SELECT salary FROM employees",
     "SELECT COUNT(*) FROM employees",
     "SELECT COUNT(*) FROM orders WHERE EXISTS (SELECT 1 FROM employees WHERE salary > 500000)",
-    # SQLite's own permission check misses the next two.
+    # The permission check in SQLite 3.53 misses the next two.
     "WITH mine AS (SELECT 1.5 AS salary) SELECT salary FROM mine FULL JOIN employees USING (salary)",
     "WITH mine AS (SELECT 1.5 AS salary) SELECT COUNT(*) FROM mine NATURAL JOIN employees",
 ])

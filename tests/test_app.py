@@ -50,7 +50,7 @@ def test_the_page_hears_about_every_step(ask):
     assert [step["step"] for step in steps] == ["write", "check", "write", "check", "answer"]
     assert "payments.method is never 'cash'" in steps[1]["problems"][0]["text"] and steps[1]["problems"][0]["marks"]
     assert steps[2]["changes"] and steps[3]["problems"] == []
-    assert steps[4]["rows"] == [[3221280.0]] and steps[4]["show"] == "number" and steps[4]["sure"]
+    assert steps[4]["rows"] == [[3221280.0]] and steps[4]["show"] == "facts" and steps[4]["sure"]
 
 
 @pytest.mark.parametrize("reply, last_step", [

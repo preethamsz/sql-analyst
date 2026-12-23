@@ -28,7 +28,9 @@ def test_what_changed_is_highlighted(before, after, new):
 
 
 @pytest.mark.parametrize("sql, show", [
-    ("SELECT COUNT(*) FROM customers", "number"),
+    ("SELECT COUNT(*) FROM customers", "facts"),
+    ("SELECT name, price FROM products ORDER BY price DESC LIMIT 1", "facts"),
+    ("SELECT comment FROM reviews WHERE comment LIKE '%SYSTEM%'", "table"),     # too long to print big
     ("SELECT channel, COUNT(*) AS orders FROM orders GROUP BY channel", "bars"),
     ("SELECT strftime('%Y', ordered_at) AS year, COUNT(*) AS orders FROM orders GROUP BY year", "bars"),
     ("SELECT substr(ordered_at, 1, 7) AS month, COUNT(*) AS orders FROM orders GROUP BY month", "line"),

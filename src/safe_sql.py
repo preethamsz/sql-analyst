@@ -52,7 +52,7 @@ def only_reading(action, name, detail, database, source):
 def tables_opened(db, sql, table_at):
     """Every table the query will open, read from the program SQLite compiles it into.
 
-    SQLite doesn't ask only_reading() about columns joined with USING, so on its own
+    SQLite 3.53 doesn't ask only_reading() about columns joined with USING, so on its own
     that check could be tricked into showing a private table.
     """
     opened = set()

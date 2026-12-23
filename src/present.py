@@ -61,10 +61,10 @@ def kind(name, values):
 
 
 def chart(columns, rows):
-    """Choose between one big number, bars, a line, or only the table."""
+    """Choose between a few big facts, bars, a line, or only the table."""
+    if len(rows) == 1 and len(columns) <= 4 and all(len(str(value)) <= 30 for value in rows[0]):
+        return {"show": "facts"}
     numbers = [place for place, column in enumerate(columns) if column["kind"] == "number"]
-    if len(rows) == 1 and len(columns) == 1 and numbers:
-        return {"show": "number"}
     labels = [place for place, column in enumerate(columns) if column["kind"] != "number"
               and len({row[place] for row in rows}) == len(rows) and all(row[place] is not None for row in rows)]
     if len(rows) < 2 or not numbers or not labels:

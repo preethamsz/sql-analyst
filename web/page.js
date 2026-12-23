@@ -99,9 +99,9 @@ const SHOW = {
   async answer(work, step) {
     if (!step.sure) reply(work, "I’m not certain about this answer. The checker still had doubts about the last query.", "doubt");
     const add = (...nodes) => work.status.before(...nodes);
-    if (step.show === "number") {
-      const [value] = step.rows[0];
-      add(make("p", { className: "figure", textContent: format(value) }), make("p", { className: "figure-name", textContent: step.columns[0].title }));
+    if (step.show === "facts") {      // one row: a few big facts instead of a table
+      add(make("dl", { className: step.columns.length > 2 ? "facts many" : "facts" }, ...step.columns.map(({ title, kind }, place) =>
+        make("div", {}, make("dt", { textContent: title }), make("dd", { textContent: format(step.rows[0][place], kind) })))));
     } else {
       if (step.show !== "table") {
         const name = `${step.columns[step.value].title} by ${step.columns[step.label].title.toLowerCase()}`;
