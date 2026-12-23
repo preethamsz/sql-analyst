@@ -70,6 +70,12 @@ def test_it_can_decline_or_ask(db_path, reply, field):
     assert getattr(state["attempt"], field) and told == []
 
 
+def test_a_follow_up_brings_the_earlier_question_along():
+    messages = begin("and in 2025?", [("What was our revenue in 2026?", "SELECT 1")])["messages"]
+    assert [(message["role"], message["content"]) for message in messages[1:]] == [
+        ("user", "What was our revenue in 2026?"), ("assistant", query("SELECT 1")), ("user", "and in 2025?")]
+
+
 def test_the_exam_sees_the_total_cost(db_path):
     attempt = solve("A question", Script(query("SELECT 0"), CUSTOMERS), db_path)
     assert (attempt.sql, attempt.requests, attempt.tokens, attempt.seconds) == \

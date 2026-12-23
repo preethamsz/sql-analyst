@@ -83,11 +83,55 @@ def test_wrong_key_stops_with_a_clear_message(tmp_path, waits):
         model.ask(QUESTION)
 
 
-def test_long_answers_are_followed_by_a_longer_pause(tmp_path, waits):
-    model = llm.Model("gpt-oss-20b", pretend_groq(success(tokens=4000), success()), tmp_path)
+def different_questions(count):
+    return [[{"role": "user", "content": f"Question {number}"}] for number in range(count)]
+
+
+@pytest.mark.parametrize("tokens, without_waiting", [(1000, 8), (3000, 2), (100, 10)])
+def test_it_waits_before_going_over_the_limits_of_one_minute(tmp_path, waits, tokens, without_waiting):
+    """8,000 tokens and 10 requests a minute, whichever comes first."""
+    model = llm.Model("gpt-oss-20b", pretend_groq(*[success(tokens=tokens)] * 20), tmp_path)
+    questions = different_questions(without_waiting + 1)
+    for question in questions[:-1]:
+        model.ask(question)
+    assert waits == []
+    model.ask(questions[-1])
+    assert waits == [llm.MINUTE]
+
+
+def test_once_the_day_is_used_up_it_stops_asking_groq(tmp_path, waits):
+    model = llm.Model("gpt-oss-20b", pretend_groq(too_many(864)), tmp_path)      # only one answer: a second would fail
+    for question in different_questions(2):
+        with pytest.raises(llm.LimitReached):
+            model.ask(question)
+
+
+def test_new_replies_can_stay_out_of_the_saved_file(tmp_path, waits):
+    model = llm.Model("gpt-oss-20b", pretend_groq(success()), tmp_path, keep=False)
+    assert model.ask(QUESTION) == model.ask(QUESTION)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_next_model_takes_over_when_one_is_used_up(tmp_path, waits):
+    first = llm.Model("gpt-oss-20b", pretend_groq(success("from the first"), too_many(1200)), tmp_path)
+    second = llm.Model("gpt-oss-120b", pretend_groq(success("from the second"), too_many(600)), tmp_path)
+    both = llm.FirstAvailable([first, second])
+    one, two, three = different_questions(3)
+    assert both.ask(one).text == "from the first"
+    assert both.ask(two).text == "from the second"
+    assert both.knows(one) and both.knows(two) and not both.knows(three)
+    with pytest.raises(llm.LimitReached) as limit:
+        both.ask(three)
+    assert limit.value.minutes == 10      # the shortest wait of the two
+
+
+def test_only_saved_never_sends_a_request(tmp_path, waits):
+    model = llm.Model("gpt-oss-20b", pretend_groq(success()), tmp_path)
+    saved = llm.OnlySaved(model)
+    with pytest.raises(llm.ModelProblem, match="no saved answer"):
+        saved.ask(QUESTION)
     model.ask(QUESTION)
-    model.ask([{"role": "user", "content": "Another question"}])
-    assert waits[-1] == 30       # 4,000 of the 8,000 tokens allowed each minute
+    assert saved.ask(QUESTION).text == "SELECT 1"
 
 
 def test_missing_key_gives_a_clear_message(tmp_path, monkeypatch):

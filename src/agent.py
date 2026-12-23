@@ -99,8 +99,12 @@ graph.add_conditional_edges("check", after_check, ["write", END])
 agent = graph.compile()
 
 
-def begin(question):
-    return {"messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": question}]}
+def begin(question, earlier=()):
+    """Start the conversation. A follow-up question also needs the (question, sql) pairs that came before it."""
+    messages = [{"role": "system", "content": PROMPT}]
+    for asked, sql in earlier:
+        messages += [{"role": "user", "content": asked}, {"role": "assistant", "content": f"```sql\n{sql}\n```"}]
+    return {"messages": [*messages, {"role": "user", "content": question}]}
 
 
 def solve(question, model, db_path=DB_PATH):

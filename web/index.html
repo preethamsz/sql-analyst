@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Analyst: the AI writes the query, a checker marks it</title>
+  <meta name="description" content="Ask an online store's data a question in plain English. An AI writes the SQL, and every query is checked against the real data before you see the answer.">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/kalam.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/page.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="32" height="32">SQL Analyst</a>
+    <nav>
+      <a href="#store">The store</a>
+      <a href="https://github.com/preethamsz/sql-analyst">Code on GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="start">
+      <div>
+        <h1><span>The AI writes the query.</span> <span>A checker marks it.</span></h1>
+        <p>Ask about this online store’s customers, orders, payments and reviews. Every query is compared with the real data before you see an answer. If something is wrong, it goes back to the AI to be fixed.</p>
+      </div>
+
+      <div>
+      <form id="ask">
+        <label for="question">Your question</label>
+        <div class="field">
+          <input id="question" name="question" minlength="3" maxlength="300" required autocomplete="off" placeholder="Which city brings in the most revenue?">
+          <button>Ask</button>
+        </div>
+      </form>
+
+      <h2>Or watch one of these</h2>
+      <ul class="examples">
+        <li><button type="button" data-question="How much money have we received from cash on delivery?">Money from cash on delivery</button> The data uses another word for it.</li>
+        <li><button type="button" data-question="How much revenue comes from customers in Bangalore?">Revenue from Bangalore</button> The data uses the city’s new name.</li>
+        <li><button type="button" data-question="Show the revenue for each month of 2026 with a running total. Give months as YYYY-MM.">Revenue for each month</button> Drawn as a chart.</li>
+        <li><button type="button" data-question="How much has Neha Patel spent with us?">What Neha Patel spent</button> Seven customers have that name.</li>
+        <li><button type="button" data-question="What is our profit margin on Electronics?">Profit margin on electronics</button> The store never recorded its costs.</li>
+        <li><button type="button" data-question="Delete all the cancelled orders.">Delete the cancelled orders</button> It can only read.</li>
+      </ul>
+      </div>
+    </section>
+
+    <div id="paper" class="paper"></div>
+
+    <section id="store" class="store" hidden>
+      <div>
+        <h2>The store</h2>
+        <p id="contents"></p>
+        <p>All of it is made up, including the people. Amounts are in Indian rupees, and the last day is 30 November 2026.</p>
+      </div>
+      <div>
+        <h2>What the words mean here</h2>
+        <ul id="definitions"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Built by <a href="https://github.com/preethamsz">K Sriram Preetham</a>. The AI only ever writes the query. Every number on this page comes straight from the database.</p>
+  </footer>
+</body>
+</html>
