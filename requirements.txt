@@ -1,3 +1,5 @@
 groq
+langgraph
+sqlglot
 python-dotenv
 pytest

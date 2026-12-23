@@ -1,6 +1,7 @@
 """Give the exam to an AI analyst and mark it.
 
-    python src/exam.py --analyst rules --model gpt-oss-120b
+    python src/exam.py --analyst agent
+    python src/exam.py --analyst agent --missed-by rules     (only the questions that "rules" got wrong)
 """
 import argparse
 import json
@@ -9,6 +10,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+import agent
 import baseline
 import rules
 from benchmark import GROUPS, load_questions
@@ -18,7 +20,7 @@ from llm import MODELS, LimitReached, Model, ModelProblem
 from safe_sql import QueryError, run_query
 
 RESULTS = Path(__file__).resolve().parent.parent / "eval" / "results"
-ANALYSTS = {"baseline": baseline.solve, "rules": rules.solve}
+ANALYSTS = {"baseline": baseline.solve, "rules": rules.solve, "agent": agent.solve}
 
 # Every answer is marked on the main store (42) and on five other stores with
 # different customers and orders. A wrong query can be right on one store by luck.
@@ -83,7 +85,7 @@ def mark(question, attempt, stores):
 def take_exam(solve, model, questions, stores):
     results = []
     for number, question in enumerate(questions, start=1):
-        attempt = solve(question["question"], model)
+        attempt = solve(question["question"], model, stores[0])
         correct, note = mark(question, attempt, stores)
         print(f"{number:>2}/{len(questions)}  {'ok   ' if correct else 'WRONG'}  {question['question']}"
               + (f"\n              {note}" if note else ""), flush=True)
@@ -122,29 +124,48 @@ def scoreboard(split):
                 print(f"{analyst + '  ' + model:24}" + "".join(f"{s:>9}" for s in [*scores, score(results)]))
 
 
+def missed_by(analyst, model):
+    file = RESULTS / f"{analyst}_{model}_dev.json"
+    if not file.exists():
+        raise SystemExit(f"{analyst} hasn't taken this exam yet. Run: python src/exam.py --analyst {analyst}")
+    return {r["id"] for r in json.loads(file.read_text(encoding="utf-8")) if not r["correct"]}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Give the exam to an AI analyst and mark it.")
     parser.add_argument("--analyst", choices=ANALYSTS, default="baseline")
     parser.add_argument("--model", choices=MODELS, default="gpt-oss-120b")
-    parser.add_argument("--final", action="store_true", help="open the sealed holdout questions")
+    questions = parser.add_mutually_exclusive_group()
+    questions.add_argument("--missed-by", choices=ANALYSTS, help="practise only on questions this analyst got wrong")
+    questions.add_argument("--final", action="store_true", help="open the sealed holdout questions")
     options = parser.parse_args()
 
     split = "holdout" if options.final else "dev"
+    questions, model = load_questions(split), Model(options.model)
+    if options.missed_by:
+        missed = missed_by(options.missed_by, options.model)
+        questions = [question for question in questions if question["id"] in missed]
+        if not questions:
+            raise SystemExit(f"{options.missed_by} didn't miss any questions.")
     print(f"Building {len(SEEDS)} stores to mark on ...\n", flush=True)
     try:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            results = take_exam(ANALYSTS[options.analyst], Model(options.model), load_questions(split),
-                                build_stores(folder))
+            results = take_exam(ANALYSTS[options.analyst], model, questions, build_stores(folder))
     except LimitReached as stop:
         raise SystemExit(f"\n{stop} Your progress is saved. Run the same command later to carry on.")
     except ModelProblem as problem:
         raise SystemExit(f"\n{problem}")
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / f"{options.analyst}_{options.model}_{split}.json").write_text(
-        json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
     report(results)
-    scoreboard(split)
+    if options.missed_by:
+        print(f"\nPRACTICE: {score(results)} of the questions that {options.missed_by} got wrong")
+    else:
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        (RESULTS / f"{options.analyst}_{options.model}_{split}.json").write_text(
+            json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
+        scoreboard(split)
+    if model.allowance:
+        print(f"\n{model.allowance}")
 
 
 if __name__ == "__main__":

@@ -24,7 +24,11 @@ def test_finds_a_refusal(reply, reason):
     assert read_reply(reply) == Attempt(declined=reason)
 
 
-@pytest.mark.parametrize("reply", ["ASK: Which Neha Patel?", "**ASK:** Which Neha Patel?", "Hmm.\nASK: Which Neha Patel?"])
+@pytest.mark.parametrize("reply", [
+    "ASK: Which Neha Patel?",
+    "**ASK:** Which Neha Patel?",
+    "Hmm.\nASK: Which Neha Patel?",
+])
 def test_finds_a_question_for_the_user(reply):
     assert read_reply(reply) == Attempt(asked="Which Neha Patel?")
 

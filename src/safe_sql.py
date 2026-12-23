@@ -87,7 +87,8 @@ def explain(error, seconds):
     """Turn SQLite's error into a message the AI can act on."""
     code = getattr(error, "sqlite_errorcode", None)
     if code == sqlite3.SQLITE_INTERRUPT:
-        return f"Stopped: the query took longer than {seconds} seconds."
+        return (f"Stopped: the query took longer than {seconds} seconds. A join may be multiplying rows, "
+                "so total each table in its own subquery before joining them.")
     if code == sqlite3.SQLITE_AUTH:
         return f"{REFUSED} ({error})."
     if str(error) == "incomplete input":

@@ -16,7 +16,7 @@ def pretend_groq(*answers):
 
 
 def success(text="SELECT 1", tokens=800):
-    return httpx.Response(200, json={
+    return httpx.Response(200, headers={"x-ratelimit-remaining-requests": "42"}, json={
         "id": "1", "object": "chat.completion", "created": 1, "model": "test",
         "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
         "usage": {"prompt_tokens": 700, "completion_tokens": tokens - 700, "total_tokens": tokens}})
@@ -45,6 +45,12 @@ def test_the_same_question_is_only_sent_once(tmp_path, waits):
     again = llm.Model("gpt-oss-20b", pretend_groq(), tmp_path).ask(QUESTION)     # this server has no answers
     assert first == again
     assert first.text == "SELECT 1" and first.tokens == 800
+
+
+def test_it_knows_how_many_requests_are_left(tmp_path, waits):
+    model = llm.Model("gpt-oss-20b", pretend_groq(success()), tmp_path)
+    model.ask(QUESTION)
+    assert "Groq allows 42 more requests for gpt-oss-20b" in model.allowance
 
 
 def test_short_limit_waits_and_tries_again(tmp_path, waits):

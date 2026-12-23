@@ -15,5 +15,5 @@ don't write a query. Reply with DECLINE: and the reason.
 If you can't tell who or what the question means, don't guess. Reply with ASK: and your question."""
 
 
-def solve(question, model):
-    return baseline.solve(question, model, PROMPT)
+def solve(question, model, db_path=None):
+    return baseline.solve(question, model, prompt=PROMPT)

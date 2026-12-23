@@ -53,6 +53,7 @@ class Model:
         self.file = folder / f"{name}.json"
         self.saved = json.loads(self.file.read_text(encoding="utf-8")) if self.file.exists() else {}
         self.next_request_at = 0
+        self.allowance = ""      # how many more requests Groq allows, known after the first new request
 
     def ask(self, messages):
         """Return the model's reply, from the saved file if we have asked this before."""
@@ -77,7 +78,7 @@ class Model:
             time.sleep(max(0, self.next_request_at - time.monotonic()))
             started = time.monotonic()
             try:
-                response = self.client.chat.completions.create(
+                answer = self.client.chat.completions.with_raw_response.create(
                     model=MODELS[self.name], messages=messages, temperature=0)
             except RateLimitError as error:
                 wait = float(error.response.headers.get("retry-after", 30))
@@ -89,7 +90,11 @@ class Model:
             except APIStatusError as error:      # a wrong key or an unknown model: trying again won't help
                 raise ModelProblem(f"Groq refused the request: {error.message}") from None
             else:
+                response = answer.parse()
                 tokens = response.usage.total_tokens
+                if left := answer.headers.get("x-ratelimit-remaining-requests"):
+                    self.allowance = (f"Groq allows {left} more requests for {self.name}. "
+                                      f"The limit resets in {answer.headers.get('x-ratelimit-reset-requests')}.")
                 # Wait long enough to stay inside both per-minute limits.
                 self.next_request_at = started + 60 * max(1 / REQUESTS_PER_MINUTE, tokens / TOKENS_PER_MINUTE)
                 if text := response.choices[0].message.content:

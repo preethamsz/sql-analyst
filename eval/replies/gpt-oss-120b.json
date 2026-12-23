@@ -478,5 +478,35 @@
   "text": "```sql\nSELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_spent\nFROM orders AS o\nJOIN order_items AS oi ON o.order_id = oi.order_id\nWHERE o.customer_id = 784\n  AND o.status = 'completed';\n```",
   "tokens": 1256,
   "seconds": 0.75
+ },
+ "6fcded35b85baa20": {
+  "asked": "How much money have we received from cash on delivery?",
+  "text": "```sql\nSELECT SUM(amount) AS cash_on_delivery_received\nFROM payments\nWHERE status = 'success'\n  AND method = 'cash on delivery';\n```",
+  "tokens": 1218,
+  "seconds": 0.92
+ },
+ "d57863f19eea507b": {
+  "asked": "Your reply has a problem:\n- payments.method is never 'cash on delivery'. Its values are 'UPI', 'Card', 'COD', 'Net Banking', 'Gift Card'.\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT SUM(amount) AS cash_on_delivery_received\nFROM payments\nWHERE status = 'success'\n  AND method = 'COD';\n```",
+  "tokens": 1245,
+  "seconds": 0.53
+ },
+ "8a5d82293ab18867": {
+  "asked": "By what percentage did revenue grow from January-November 2025 to January-November 2026? Round to 2 decimals.",
+  "text": "```sql\nSELECT ROUND(\n    (\n        (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n         FROM orders o\n         JOIN order_items oi ON o.order_id = oi.order_id\n         WHERE o.status = 'completed'\n           AND o.ordered_at BETWEEN '2026-01-01' AND '2026-11-30')\n      -\n        (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n         FROM orders o\n         JOIN order_items oi ON o.order_id = oi.order_id\n         WHERE o.status = 'completed'\n           AND o.ordered_at BETWEEN '2025-01-01' AND '2025-11-30')\n    )\n    / NULLIF(\n        (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)\n         FROM orders o\n         JOIN order_items oi ON o.order_id = oi.order_id\n         WHERE o.status = 'completed'\n           AND o.ordered_at BETWEEN '2025-01-01' AND '2025-11-30'), 0)\n    * 100, 2) AS revenue_growth_pct;\n```",
+  "tokens": 1979,
+  "seconds": 1.79
+ },
+ "0dcf22dc51315f65": {
+  "asked": "How many customers do we have in Hyderabad?",
+  "text": "```sql\nSELECT COUNT(*) AS hyderabad_customers\nFROM customers\nWHERE city = 'Hyderabad';\n```",
+  "tokens": 1131,
+  "seconds": 0.64
+ },
+ "6d14dd99a967427d": {
+  "asked": "Your reply has a problem:\n- city = 'Hyderabad' misses rows of customers where it is written as 'HYDERABAD', 'Hyderabad ', 'hyderabad'. Use LOWER(TRIM(city)) = 'hyderabad'.\n\nSend a corrected query.\nIf you are sure that it is right, send the same query again.",
+  "text": "```sql\nSELECT COUNT(*) AS hyderabad_customers\nFROM customers\nWHERE LOWER(TRIM(city)) = 'hyderabad';\n```",
+  "tokens": 1225,
+  "seconds": 0.56
  }
 }

@@ -11,7 +11,7 @@ QUESTIONS = {q["id"]: q for q in load_questions()}
 WITH_MISTAKE = [q for q in QUESTIONS.values() if "wrong_sql" in q]
 
 
-def perfect(question, model):
+def perfect(question, model, db_path):
     q = next(q for q in QUESTIONS.values() if q["question"] == question)
     return Attempt(sql=q.get("sql"), declined=q.get("why"), requests=1, tokens=100)
 
@@ -52,15 +52,30 @@ def test_a_lucky_answer_is_found_out(stores):
 
 
 def test_asking_which_person_is_a_right_answer(stores):
-    assert exam.mark(QUESTIONS["d38"], Attempt(asked="Which Neha Patel?"), stores) == (True, "")
-    assert exam.mark(QUESTIONS["d40"], Attempt(asked="Which customer?"), stores) == (False, "asked instead of answering")
+    asked = Attempt(asked="Which one?")
+    assert exam.mark(QUESTIONS["d38"], asked, stores) == (True, "")
+    assert exam.mark(QUESTIONS["d40"], asked, stores) == (False, "asked instead of answering")
 
 
-def test_the_holdout_stays_sealed_unless_asked(monkeypatch, tmp_path, capsys):
+@pytest.fixture
+def results(monkeypatch, tmp_path):
     monkeypatch.setattr(exam, "RESULTS", tmp_path)
-    monkeypatch.setattr(exam, "ANALYSTS", {"baseline": perfect})
+    monkeypatch.setattr(exam, "ANALYSTS", {"baseline": perfect, "agent": perfect})
+    return tmp_path
+
+
+def test_the_holdout_stays_sealed_unless_asked(monkeypatch, results, capsys):
     monkeypatch.setattr(sys, "argv", ["exam.py"])
     exam.main()
-    saved = json.loads((tmp_path / "baseline_gpt-oss-120b_dev.json").read_text("utf-8"))
+    saved = json.loads((results / "baseline_gpt-oss-120b_dev.json").read_text("utf-8"))
     assert len(saved) == 40 and not any(r["id"].startswith("h") for r in saved)
     assert "40/40" in capsys.readouterr().out
+
+
+def test_practice_uses_only_the_missed_questions_and_saves_no_score(monkeypatch, results, capsys):
+    earlier = [{"id": "d01", "correct": True}, {"id": "d02", "correct": False}, {"id": "d27", "correct": False}]
+    (results / "baseline_gpt-oss-120b_dev.json").write_text(json.dumps(earlier), "utf-8")
+    monkeypatch.setattr(sys, "argv", ["exam.py", "--analyst", "agent", "--missed-by", "baseline"])
+    exam.main()
+    assert "PRACTICE: 2/2" in capsys.readouterr().out
+    assert not (results / "agent_gpt-oss-120b_dev.json").exists()

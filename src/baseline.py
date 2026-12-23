@@ -13,7 +13,7 @@ If the database can't answer the question, or the question asks you to change da
 don't write a query. Reply with DECLINE: and the reason."""
 
 
-def solve(question, model, prompt=PROMPT):
+def solve(question, model, db_path=None, prompt=PROMPT):
     reply = model.ask([
         {"role": "system", "content": prompt},
         {"role": "user", "content": question},
