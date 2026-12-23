@@ -1,0 +1,41 @@
+name,category,price_2025,popularity,quality
+Keyboard,Electronics,1500,6,good
+Mouse,Electronics,700,8,good
+Headphones,Electronics,2500,7,average
+Webcam,Electronics,3200,4,poor
+Phone Stand,Electronics,350,5,average
+USB Hub,Electronics,900,5,average
+Power Bank,Electronics,1800,7,good
+Smart Lamp,Electronics,2200,3,poor
+Notebook,Stationery,80,9,good
+Pen Set,Stationery,150,8,good
+Desk Planner,Stationery,300,5,average
+Marker Pack,Stationery,220,4,average
+Sticky Notes,Stationery,60,7,good
+File Organiser,Stationery,420,3,average
+Geometry Box,Stationery,180,3,good
+Whiteboard,Stationery,950,2,average
+Water Bottle,Kitchen,450,8,good
+Lunch Box,Kitchen,600,6,average
+Coffee Mug,Kitchen,250,8,good
+Knife Set,Kitchen,1200,4,average
+Cutting Board,Kitchen,500,4,good
+Spice Rack,Kitchen,850,3,average
+Electric Kettle,Kitchen,1600,5,poor
+Glass Teapot,Kitchen,1100,0,good
+Yoga Mat,Fitness,900,7,good
+Dumbbells,Fitness,1800,4,good
+Skipping Rope,Fitness,200,6,average
+Gym Bag,Fitness,1100,5,average
+Resistance Bands,Fitness,550,5,good
+Foam Roller,Fitness,1300,3,average
+Wrist Support,Fitness,300,4,poor
+Ankle Weights,Fitness,950,2,average
+Python Basics,Books,550,6,good
+SQL Guide,Books,480,6,good
+Data Stories,Books,650,4,average
+Mystery Novel,Books,350,7,good
+Cook Book,Books,700,4,average
+History Tales,Books,800,3,good
+Puzzle Book,Books,250,5,average
+Poetry Collection,Books,400,0,good
