@@ -33,19 +33,26 @@ def test_doubting_a_right_answer_is_a_false_alarm(stores):
     assert (count["first try"], count["checker"], count["false alarms"], count["wrong"]) == (1, 1, 1, 0)
 
 
-@pytest.fixture(scope="module")
-def counts(stores):
-    return [ablation.study(load_questions("dev"), OnlySaved(Model(name, keep=False)), stores) for name in MODELS]
+@pytest.fixture(scope="module", params=["dev", "holdout"])
+def study(request, stores):
+    questions = load_questions(request.param)
+    return request.param, [ablation.study(questions, OnlySaved(Model(name, keep=False)), stores) for name in MODELS]
 
 
-def test_the_replay_gives_the_same_score_as_the_exam(counts):
-    assert [count["checker"] for count in counts] == [ablation.saved_score("agent", name, "dev") for name in MODELS]
+def test_the_replay_gives_the_same_score_as_the_exam(study):
+    split, counts = study
+    assert [count["checker"] for count in counts] == [ablation.saved_score("agent", name, split) for name in MODELS]
 
 
-def test_the_readme_shows_the_measured_numbers(counts):
-    for part, (small, big) in ablation.scores(MODELS, counts, "dev").items():
-        assert f"| {part} | {small} | {big} |" in README
-    total = {name: sum(count[name] for count in counts) for name in counts[0]}
-    assert total["false alarms"] == 0 and total["noticed"] == total["wrong"]
-    assert f"got {total['wrong']} answers wrong, and only {total['gave an error']} of those gave an SQL error" in README
-    assert f"The checker noticed all {total['wrong']}" in README and f"then fixed {total['fixed']}" in README
+def test_the_readme_shows_the_measured_numbers(study):
+    split, counts = study
+    table = README.split(f"| Right answers out of {len(load_questions(split))} ")[1].split("\n\n")[0]
+    for part, (small, big) in ablation.scores(MODELS, counts, split).items():
+        if small != "-":      # this exam has been taken
+            assert f"| {part} | {small} | {big} |" in table
+    if split == "holdout":
+        total = {name: sum(count[name] for count in counts) for name in counts[0]}
+        for claim in ("got {wrong} first tries wrong, and only {gave an error} of those gave an SQL error",
+                      "noticed {noticed} of the {wrong}, and the AI then fixed {fixed}",
+                      "doubted {false alarms} right answers"):
+            assert claim.format(**total) in README

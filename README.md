@@ -40,20 +40,23 @@ flowchart LR
 
 ## Does it work?
 
-I wrote a [70-question exam](eval/benchmark.toml): 40 questions to build with, and 30 that stay sealed until the end.
+**It got 29 of 30 sealed questions right, with both models.** I wrote a [70-question exam](eval/benchmark.toml). I built the agent with 40 of the questions, and opened the other 30 only when the code was final.
 
-| Right answers out of 40 | gpt-oss-20b | gpt-oss-120b |
+| Right answers out of 30 (sealed) | gpt-oss-20b | gpt-oss-120b |
+|---|---|---|
+| With another try after an SQL error | 23 | 22 |
+| With the checker | 29 | 29 |
+
+| Right answers out of 40 (used to build it) | gpt-oss-20b | gpt-oss-120b |
 |---|---|---|
 | Only the table design | 20 | 23 |
 | With the definitions | 33 | 31 |
 | With another try after an SQL error | 33 | 32 |
 | With the checker | 40 | 39 |
 
-These are the 40 questions I built it with, so a high score is expected. The 30 sealed questions will show the real one.
+**Wrong queries rarely give an error.** On the sealed questions, the two models got 16 first tries wrong, and only 1 of those gave an SQL error. An agent that waits for errors would miss the other 15. The checker noticed 15 of the 16, and the AI then fixed 14. It also doubted 2 right answers, and the AI rightly kept both.
 
-**Wrong queries rarely give an error.** On their first try, the two models got 17 answers wrong, and only 3 of those gave an SQL error. An agent that waits for errors would miss the other 14. The checker noticed all 17 and doubted no right answer, and the AI then fixed 16.
-
-**One mistake is left.** Asked which product is bought most often together with headphones, the bigger model added up units instead of counting orders. Every word in that query exists in the data, so the checker had nothing to notice.
+**What it still gets wrong.** Each model missed one sealed question. The smaller one looked for "Bombay", heard that the data doesn't use that name, and still answered 0. The bigger one asked what "internet banking" means instead of finding "Net Banking". Each of them got the other one's question right.
 
 **The definitions mattered more than the size of the model.** They were worth 8 to 13 questions. A model six times bigger was worth 3 without them, and nothing with them.
 
