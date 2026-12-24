@@ -40,10 +40,12 @@ flowchart LR
 
 ## Does it work?
 
-**It got 29 of 30 sealed questions right, with both models.** I wrote a [70-question exam](eval/benchmark.toml). I built the agent with 40 of the questions, and opened the other 30 only when the code was final.
+**It got 29 of 30 sealed questions right, with both models. When they only knew the table design, the same two models got 16 and 17.** I wrote a [70-question exam](eval/benchmark.toml). I built the agent with 40 of the questions, and opened the other 30 only when the code was final.
 
 | Right answers out of 30 (sealed) | gpt-oss-20b | gpt-oss-120b |
 |---|---|---|
+| Only the table design | 16 | 17 |
+| With the definitions | 23 | 23 |
 | With another try after an SQL error | 23 | 22 |
 | With the checker | 29 | 29 |
 
@@ -58,7 +60,7 @@ flowchart LR
 
 **What it still gets wrong.** Each model missed one sealed question. The smaller one looked for "Bombay", heard that the data doesn't use that name, and still answered 0. The bigger one asked what "internet banking" means instead of finding "Net Banking". Each of them got the other one's question right.
 
-**The definitions mattered more than the size of the model.** They were worth 8 to 13 questions. A model six times bigger was worth 3 without them, and nothing with them.
+**The definitions mattered more than the size of the model.** On the sealed questions they were worth 6 or 7 right answers, and the checker was worth another 6 or 7. A model six times bigger was worth 1 without the definitions, and nothing with them.
 
 **Some right answers are luck.** A wrong query can still name the right best-seller. So each query is marked on six stores with different data, and it has to be right on all of them. That exposed four lucky answers.
 

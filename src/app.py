@@ -25,7 +25,7 @@ from safe_sql import DB_PATH, run_query
 WEB = Path(__file__).resolve().parent.parent / "web"
 # Part of the address of the page's files. It changes when they do, so that no browser keeps showing old ones.
 VERSION = hashlib.sha256(b"".join(file.read_bytes() for file in sorted(WEB.glob("*.*")))).hexdigest()[:8]
-MODEL_ORDER = ["qwen3.8-27b", "gpt-oss-20b", "gpt-oss-120b"]
+MODEL_ORDER = ["gpt-oss-20b", "gpt-oss-120b", "qwen3.8-27b"]     # the two models that took the exam go first
 QUESTIONS_PER_HOUR = 20      # for one visitor, so that nobody can use up the free AI requests alone
 
 
